@@ -39,15 +39,27 @@ def band(x,y,w,h,vines=True,fill=None,ink=None,vine=None,c=190,k=.80,uid="b"):
     P=fit(pose(),w*.82,h*k,x+w/2,-(y+h/2)-4); D="".join(to_path(p.buffer(0),step=5,err=.7,corner=30) for p in P)
     if vines: o.append(f'<path d="{D}" fill="{fill}" stroke="{fill}" stroke-width="70" stroke-linejoin="round"/>')
     o.append(f'<path d="{D}" fill="{ink}"/>'); return "".join(o)
+def band_mono(x,y,w,h,fill,c=190,k=.80):
+    ins=lambda q:cutbox(x+q,y+q,w-2*q,h-2*q,c-q*2*(1-1/2**.5)); P=unary_union([p.buffer(0) for p in fit(pose(),w*.82,h*k,x+w/2,-(y+h/2)-4)])
+    return f'<path fill-rule="evenodd" d="{cutbox(x,y,w,h,c)}{ins(42)}{ins(62)}{to_path(P,step=5,err=.7,corner=30)}" fill="{fill}"/>'
+def _neg(kind):
+    """الظل ناقص الحبر: للنسخة البيضا على الغامق"""
+    im,cut=CUT[kind]; g,r,sz=T.inks(SOURCES/im); g[cut:]=False; r[cut:]=False; (_,_),(_,_),(s,t),lf=cached("hand_"+kind,lambda:_hand(kind))
+    import subprocess
+    m=np.asarray(Image.open(BUILD/f"{kind}_s.pbm").convert("L"))<128
+    if kind=="simple": z=np.asarray(Image.open(BUILD/"leaf.pbm").convert("L"))<128; return T.trace(((m|r)&~g)|z,sz,kind+"_n",turd=30)
+    return T.trace(m&~g&~r,sz,kind+"_n",turd=30)
 def logo(kind="full",dark=False,mono=None):
     (g,t),(r,_),(s,_),lf=cached("hand_"+kind,lambda:_hand(kind)); G,R=(mono,mono) if mono else (C["em"],C["kark"]); o=[]
     if dark: o.append(f'<path transform="{t}" d="{s}" fill="{C["gyp"]}"/>')
     o.append(f'<path transform="{t}" d="{g}" fill="{G}"/><path transform="{t}" d="{r}" fill="{R}"/>')
     if dark and lf: o.append(f'<path transform="{t}" d="{lf[0]}" fill="{C["gyp"]}"/>')
     bx=(610,3822,2732,1354) if kind=="full" else (430,3446,2810,1420)
-    kw=dict(fill=C["gyp"],ink=C["em"],vine="#D3DBD0") if dark else dict(fill=mono) if mono else {}
-    if mono: kw["ink"]="#fff"
-    o.append(band(*bx,vines=kind=="full" and not mono,k=.80 if kind=="full" else .82,uid=f"b{kind}{int(dark)}",**kw))
+    kw=dict(fill=C["gyp"],ink=C["em"],vine="#D3DBD0") if dark else {}
+    if mono:
+        if mono.lower() in ("#fff","#ffffff",C["gyp"].lower()): (n,t)=cached("neg_"+kind,lambda:_neg(kind)); o=[f'<path transform="{t}" d="{n}" fill="{mono}"/>']
+        o.append(band_mono(*bx,mono,k=.80 if kind=="full" else .82))
+    else: o.append(band(*bx,vines=kind=="full",k=.80 if kind=="full" else .82,uid=f"b{kind}{int(dark)}",**kw))
     vb="410 330 3132 4960" if kind=="full" else "350 330 2970 4640"
     return "".join(o),vb
 def svg(*a,h=None,**k):

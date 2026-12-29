@@ -2,11 +2,11 @@
 import subprocess, re, numpy as np
 from paths import BUILD
 from PIL import Image, ImageFilter
-def inks(path, up=3, blur=.6, tg=None):
+def inks(path, up=3, blur=.6, tg=None,full=False):
     m=Image.open(path).convert("RGB"); m=m.resize((m.width*up,m.height*up),Image.LANCZOS).filter(ImageFilter.GaussianBlur(blur*up/2))
     a=np.asarray(m).astype(float); r,g,b=a[...,0],a[...,1],a[...,2]
     lum=.3*r+.59*g+.11*b; bg=np.median(lum[:60*up//3,:60*up//3]); dark=1-lum/bg
-    red=(r-g)>45; red_ink=red&((r-g)>70)
+    red=(r-g)>45; red_ink=red&(((r-g)>70)|(full&(dark>.36)))
     green_ink=(~red)&(dark>(tg or .36))
     return green_ink,red_ink,m.size
 def trace(mask, size, name, turd=14, scale=1.0):

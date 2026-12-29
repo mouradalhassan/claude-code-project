@@ -1,0 +1,3 @@
+// يصوّر مجموعة SVG لـPNG شفاف بالتوازي: node shots.js outdir scale a.svg b.svg ...
+const {chromium}=require('playwright'),path=require('path'),fs=require('fs');(async()=>{const [,,out,scale,...f]=process.argv;const b=await chromium.launch();
+await Promise.all(f.map(async x=>{const m=fs.readFileSync(x,'utf8').match(/width="(\d+)" height="(\d+)"/);const p=await b.newPage({viewport:{width:+m[1],height:+m[2]},deviceScaleFactor:+scale});await p.setContent(`<body style="margin:0;background:transparent">`+fs.readFileSync(x,'utf8').replace('<svg ','<svg style="display:block" '));await p.screenshot({path:path.join(out,path.basename(x,'.svg')+'.png'),omitBackground:true});await p.close()}));await b.close()})()

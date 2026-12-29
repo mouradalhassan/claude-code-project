@@ -3,3 +3,4 @@ fonttools
 uharfbuzz
 numpy
 pillow
+opencv-python-headless
